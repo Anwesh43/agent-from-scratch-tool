@@ -92,13 +92,13 @@ length	Token budget exhausted	Handle partial output
 content_filter	Output was filtered	Handle incomplete output
 ```
 
-Response format 
+## Response format 
 
 ```
     response_format: {"type": "json_object"}
 ```
 
-json schema
+## json schema
 ```
 {
     "type": "json_schema",
