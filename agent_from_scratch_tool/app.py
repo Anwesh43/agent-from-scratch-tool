@@ -1,6 +1,7 @@
 from agents.agent import Agent 
 from tools.serp_tools import getSearchResults, getImageResults, writeHTML
 from prompts.system_prompt import SYSTEM_PROMPT
+import sys 
 
 agent = Agent(
     model="gpt-5.2",
@@ -43,6 +44,8 @@ def writeHTML(htmlStr : str, fileName : str):
     return writeHTML(htmlStr = htmlStr, fileName = fileName)
 
 
-print(agent.invoke("tell me more about coffee in Bengaluru, Karnataka, India"))
+if len(sys.argv) > 1:
+    prompt = " ".join(sys.argv[1:])
+    print(agent.invoke(prompt))
 
 
