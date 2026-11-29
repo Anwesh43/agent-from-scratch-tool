@@ -2,6 +2,7 @@ from services.base_http_client import BaseHTTPClient
 from dotenv import load_dotenv 
 import os 
 from typing import Dict 
+import json 
 
 load_dotenv()
 
@@ -32,12 +33,14 @@ class SerpService:
         try:
             qpParams = self._buildBody(engine="google", query=query, location=location)
             result = self.client.getCall(endpoint = "search", qpParams=qpParams)
+            with open("tool_response.json", "w") as f:
+                f.write(json.dumps(result))
             if "local_results" in result:
                 return result["local_results"]
             if "organic_results" in result:
                 return result["organic_results"]
         except Exception as e:
-            return self._handleError(result)
+            return self._handleError(e)
 
 
     def getImageResults(self, query : str, location : str = "Bengaluru, Karnataka, India"):

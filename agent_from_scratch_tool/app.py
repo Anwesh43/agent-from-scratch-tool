@@ -1,5 +1,5 @@
 from agents.agent import Agent 
-from tools.serp_tools import getSearchResults, getImageResults, writeHTML
+from tools.serp_tools import getSearchResults, getImageResults, writeHTMLStr
 from prompts.system_prompt import SYSTEM_PROMPT
 import sys 
 
@@ -41,7 +41,7 @@ def imageResults(query : str, location : str):
 
 @agent.tool(name = "writeHTML", description="writting beautiful html report in appropriate filename", properties=htmlToolDefn)
 def writeHTML(htmlStr : str, fileName : str):
-    return writeHTML(htmlStr = htmlStr, fileName = fileName)
+    return writeHTMLStr(htmlStr = htmlStr, fileName = fileName)
 
 
 if len(sys.argv) > 1:

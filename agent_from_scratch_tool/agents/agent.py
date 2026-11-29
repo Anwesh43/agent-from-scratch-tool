@@ -51,19 +51,22 @@ class Agent:
         return None
 
     async def _executeTool(self, toolCall):
-        toolCallId = toolCall.id 
-        fnName = toolCall.function.name
-        args = toolCall.function.arguments 
-        if fnName in self.toolMap:
-            result = self.toolMap[fnName](**json.loads(args))
-            self.logger.log(f"TOOL_RESULT {result}")
-            message = {
-                "role": "tool",
-                "tool_call_id": toolCallId,
-                "content": json.dumps(result)
-            }
-            self.messages.append(message)
-            self.logger.log(f"TOOL_MESSAGE {message}")
+        try:
+            toolCallId = toolCall.id 
+            fnName = toolCall.function.name
+            args = toolCall.function.arguments 
+            if fnName in self.toolMap:
+                result = self.toolMap[fnName](**json.loads(args))
+                self.logger.log(f"TOOL_RESULT {result}")
+                message = {
+                    "role": "tool",
+                    "tool_call_id": toolCallId,
+                    "content": json.dumps(result)
+                }
+                self.messages.append(message)
+                self.logger.log(f"TOOL_MESSAGE {message}")
+        except Exception as e:
+            print("Error", str(e), self.toolMap[fnName])
             
 
 
