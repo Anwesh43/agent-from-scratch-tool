@@ -79,11 +79,15 @@ class Agent:
         }
         response = self.client.chat.completions.create(**paramsMap)
         choice = self._parseResponse(response=response)
+        
         if choice == None:
             return {
                 "status": "Error"
             }
+        i = 1
         while not(choice["finish_reason"] == "stop"):
+            print(f"Iteration {i}", choice)
+            i = i + 1
             if choice["finish_reason"] == "tool_calls":
                 toolCalls = choice["message"]["tool_calls"]
                 self.messages = self.messages.append(choice["message"])
