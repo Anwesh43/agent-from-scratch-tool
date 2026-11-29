@@ -9,6 +9,7 @@ readme = "README.md"
 python = "^3.14"
 openai = "^3.60.0"
 requests = "^2.34.2"
+python-dotenv = "^1.2.4"
 
 
 [build-system]

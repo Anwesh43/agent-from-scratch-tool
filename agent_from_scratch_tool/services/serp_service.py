@@ -54,3 +54,8 @@ class SerpService:
                         "original_width": imageResult["original_width"]
                     })
             return finalResults
+        except Exception as e:
+            return self._handleError(e)
+
+
+        
