@@ -3,6 +3,7 @@ from typing import Dict, List
 from dotenv import load_dotenv 
 import asyncio 
 import json 
+from logger.agent_logger import AgentLogger
 
 load_dotenv()
 
@@ -18,6 +19,7 @@ class Agent:
         }]
         self.jsonSchema = jsonSchema
         self.client = OpenAI()
+        self.logger = AgentLogger()
         
 
         
@@ -54,14 +56,14 @@ class Agent:
         args = toolCall.function.arguments 
         if fnName in self.toolMap:
             result = self.toolMap[fnName](**json.loads(args))
-            print("TOOL_RESULT", result)
+            self.logger.log(f"TOOL_RESULT {result}")
             message = {
                 "role": "tool",
                 "tool_call_id": toolCallId,
                 "content": json.dumps(result)
             }
             self.messages.append(message)
-            print("TOOL_MESSAGE", message)
+            self.logger.log(f"TOOL_MESSAGE {message}")
             
 
 
@@ -69,7 +71,7 @@ class Agent:
         await asyncio.gather(*toolCallExecutions)
     def invoke(self, userPrompt : str):
         try:
-            print("TOOLS_REGISTERED", self.tools)
+            self.logger.log(f"TOOLS_REGISTERED {self.tools}")
             self.messages.append({
                 "role": "user",
                 "content": userPrompt 
@@ -84,17 +86,17 @@ class Agent:
             if self.jsonSchema is not None:
                 paramsMap["json_schema"] = self.jsonSchema
         
-            print("ParamsMap", paramsMap)
+            self.logger.log(f"ParamsMap {paramsMap}")
             response = self.client.chat.completions.create(**paramsMap)
             choice = self._parseResponse(response=response)
             
             if choice == None:
-                print("RESPONSE", response)
+                self.logger.log(f"RESPONSE {response}")
                 return {
                     "status": "Error"
                 }
             i = 1
-            print(f"Iteration {i}", choice)
+            self.logger.log(f"Iteration {i} {choice}")
             while not(choice.finish_reason == "stop"): 
                 i = i + 1
                 if choice.finish_reason == "tool_calls":
@@ -107,7 +109,7 @@ class Agent:
                     paramsMap["messages"] = self.messages
                     response = self.client.chat.completions.create(**paramsMap)
                     choice = self._parseResponse(response=response)
-                print(f"Iteration {i}", choice)
+                self.logger.log(f"Iteration {i} {choice}")
             return choice.message.content 
         except Exception as e:
             print("Error", str(e))

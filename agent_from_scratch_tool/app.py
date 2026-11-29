@@ -28,6 +28,6 @@ def imageResults(query : str, location : str):
     return getImageResults(query=query, location=location)
 
 
-agent.invoke("tell me more about coffee in Bengaluru, Karnataka, India")
+print(agent.invoke("tell me more about coffee in Bengaluru, Karnataka, India"))
 
 
