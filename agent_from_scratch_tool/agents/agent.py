@@ -63,7 +63,7 @@ class Agent:
                     "tool_call_id": toolCallId,
                     "content": json.dumps(result)
                 }
-                self.messages.append(message)
+                self.currMessages.append(message)
                 self.logger.log(f"TOOL_MESSAGE {message}")
         except Exception as e:
             print("Error", str(e), self.toolMap[fnName])
@@ -74,14 +74,15 @@ class Agent:
         await asyncio.gather(*toolCallExecutions)
     def invoke(self, userPrompt : str):
         try:
+            self.currMessages = self.messages 
             self.logger.log(f"TOOLS_REGISTERED {self.tools}")
-            self.messages.append({
+            self.currMessages.append({
                 "role": "user",
                 "content": userPrompt 
             })
             paramsMap = {
                 "model": self.model, 
-                "messages": self.messages,
+                "messages": self.currMessages,
                 "tool_choice": "auto",
                 "parallel_tool_calls": True,
                 "tools": self.tools 
@@ -100,19 +101,22 @@ class Agent:
                 }
             i = 1
             self.logger.log(f"Iteration {i} {choice}")
+            
             while not(choice.finish_reason == "stop"): 
                 i = i + 1
                 if choice.finish_reason == "tool_calls":
                     toolCalls = choice.message.tool_calls
-                    self.messages.append(choice.message)
+                    self.currMessages.append(choice.message)
                     toolCallExecution = []
                     for toolCall in toolCalls:
                         toolCallExecution.append(self._executeTool(toolCall=toolCall))
                     asyncio.run(self._executeAllTools(toolCallExecutions=toolCallExecution))
-                    paramsMap["messages"] = self.messages
+                    paramsMap["messages"] = self.currMessages 
                     response = self.client.chat.completions.create(**paramsMap)
                     choice = self._parseResponse(response=response)
                 self.logger.log(f"Iteration {i} {choice}")
+            self.messages.append(choice.message)
+            self.logger.log(f"Messages {self.messages}")
             return choice.message.content 
         except Exception as e:
             print("Error", str(e))
