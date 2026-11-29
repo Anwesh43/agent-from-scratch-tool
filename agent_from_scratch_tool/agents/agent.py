@@ -27,78 +27,91 @@ class Agent:
         def decorator(fn):
             self.toolMap[name] = fn 
             self.tools.append({
-                "name": name, 
-                "description": description,
-                "paramters": {
-                    "type": "object",
-                    "properties": properties,
-
-                },
-                "strict": "true"
+                "type": "function",
+                "function": {
+                    "name": name, 
+                    "description": description,
+                    "parameters": {
+                        "type": "object",
+                        "properties": properties,
+                        "additionalProperties": False, 
+                        "required": [k for k, _ in properties.items()]
+                    },
+                    "strict": True
+                }
             })
         return decorator
 
     def _parseResponse(self, response):
-        if "choices" in response:
-            if len(response["choices"]) > 0:
-                return response["choices"][0]
+    
+        if len(response.choices) > 0:
+            return response.choices[0]
         return None
 
     async def _executeTool(self, toolCall):
-        if "function" in toolCall:
-            toolCallId = toolCall["id"]
-            if "name" in toolCall["function"] and toolCall["function"]["name"] in self.toolMap:
-                result = self.toolMap[toolCall["function"]["name"]](**json.loads(toolCall["function"]["args"]))
-                self.messages.append({
-                    "role": "tool",
-                    "tool_call_id": toolCallId,
-                    "content": json.dumps(result)
-                })
+        toolCallId = toolCall.id 
+        fnName = toolCall.function.name
+        args = toolCall.function.arguments 
+        if fnName in self.toolMap:
+            result = self.toolMap[fnName](**json.loads(args))
+            print("TOOL_RESULT", result)
+            message = {
+                "role": "tool",
+                "tool_call_id": toolCallId,
+                "content": json.dumps(result)
+            }
+            self.messages.append(message)
+            print("TOOL_MESSAGE", message)
+            
 
 
-    
+    async def _executeAllTools(self, toolCallExecutions):
+        await asyncio.gather(*toolCallExecutions)
     def invoke(self, userPrompt : str):
-        print("TOOLS_REGISTERED", self.tools)
-        self.messages.append({
-            "role": "user",
-            "content": userPrompt 
-        })
-        paramsMap = {
-            "messages": self.messages
-        }
-        paramsMap = {
-            "model": self.model, 
-        }
-        if self.jsonSchema is not None:
+        try:
+            print("TOOLS_REGISTERED", self.tools)
+            self.messages.append({
+                "role": "user",
+                "content": userPrompt 
+            })
             paramsMap = {
-                "json_schema": self.jsonSchema
+                "model": self.model, 
+                "messages": self.messages,
+                "tool_choice": "auto",
+                "parallel_tool_calls": True,
+                "tools": self.tools 
             }
-        paramsMap = {
-            "tool_choice": "auto",
-            "parallel_tool_calls": True,
-        }
-        response = self.client.chat.completions.create(**paramsMap)
-        choice = self._parseResponse(response=response)
+            if self.jsonSchema is not None:
+                paramsMap["json_schema"] = self.jsonSchema
         
-        if choice == None:
-            return {
-                "status": "Error"
-            }
-        i = 1
-        while not(choice["finish_reason"] == "stop"):
+            print("ParamsMap", paramsMap)
+            response = self.client.chat.completions.create(**paramsMap)
+            choice = self._parseResponse(response=response)
+            
+            if choice == None:
+                print("RESPONSE", response)
+                return {
+                    "status": "Error"
+                }
+            i = 1
             print(f"Iteration {i}", choice)
-            i = i + 1
-            if choice["finish_reason"] == "tool_calls":
-                toolCalls = choice["message"]["tool_calls"]
-                self.messages = self.messages.append(choice["message"])
-                toolCallExecution = []
-                for toolCall in toolCalls:
-                    toolCallExecution.append(self._executeTool(toolCall=toolCall))
-                asyncio.run(asyncio.gather(toolCallExecution))
-                paramsMap["messages"] = self.messages
-                response = self.client.chat.completions.create(**paramsMap)
-                choice = self._parseResponse(response=response)
-            return choice["message"]["content"]
+            while not(choice.finish_reason == "stop"): 
+                i = i + 1
+                if choice.finish_reason == "tool_calls":
+                    toolCalls = choice.message.tool_calls
+                    self.messages.append(choice.message)
+                    toolCallExecution = []
+                    for toolCall in toolCalls:
+                        toolCallExecution.append(self._executeTool(toolCall=toolCall))
+                    asyncio.run(self._executeAllTools(toolCallExecutions=toolCallExecution))
+                    paramsMap["messages"] = self.messages
+                    response = self.client.chat.completions.create(**paramsMap)
+                    choice = self._parseResponse(response=response)
+                print(f"Iteration {i}", choice)
+            return choice.message.content 
+        except Exception as e:
+            print("Error", str(e))
+
 
 
 

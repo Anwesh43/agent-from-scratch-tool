@@ -14,21 +14,23 @@ payload = {
 ```
 tools = [
     {
-        "name": "name1",
         "type": "function",
-        "description": "description1",
-        "parameters": {
-            "type":"object",
-            "properties": {
-                "p1": {
-                    "type": "string",
-                    "description": "p1 is used for"
-                }
+        "function": {
+            "name": "name1",
+            "description": "description1",
+            "parameters": {
+                "type":"object",
+                "properties": {
+                    "p1": {
+                        "type": "string",
+                        "description": "p1 is used for"
+                    }
+                },
+                "required": ["p1"],
+                "additionalProperties": false
             },
-            "required": ["p1"],
-            "additionalProperties": false
-        },
-        "strict": true
+            "strict": true
+        }
     }
 ]
 ```

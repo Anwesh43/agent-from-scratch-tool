@@ -18,14 +18,14 @@ toolDefns = {
     }
 }
 
-@agent.tool(description="search for results for a query in a location", properties=toolDefns)
+@agent.tool(name= "searchResults", description="search for results for a query in a location", properties=toolDefns)
 def searchResults(query : str, location : str):
-    getSearchResults(query=query, location=location)
+    return getSearchResults(query=query, location=location)
 
 
-@agent.tool(description="search for images for a query in a location", properties=toolDefns)
+@agent.tool(name = "imageResults", description="search for images for a query in a location", properties=toolDefns)
 def imageResults(query : str, location : str):
-    getImageResults(query=query, location=location)
+    return getImageResults(query=query, location=location)
 
 
 agent.invoke("tell me more about coffee in Bengaluru, Karnataka, India")

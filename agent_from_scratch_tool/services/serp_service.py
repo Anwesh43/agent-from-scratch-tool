@@ -25,6 +25,7 @@ class SerpService:
             "google_domain": "google.com",
             "hl": "en",
             "gl": "us",
+            "api_key": self.apiKey
         }
 
     def getSearchResults(self, query : str, location : str = "Bengaluru, Karnataka, India"):
