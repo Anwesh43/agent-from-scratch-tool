@@ -23,8 +23,8 @@ class Agent:
         
 
 
-    def tool(self, fn):
-        def decorator(description : str, name : str, properties : Dict):
+    def tool(self, description : str, name : str, properties : Dict):
+        def decorator(fn):
             self.toolMap[name] = fn 
             self.tools.append({
                 "name": name, 
@@ -58,6 +58,7 @@ class Agent:
 
     
     def invoke(self, userPrompt : str):
+        print("TOOLS_REGISTERED", self.tools)
         self.messages.append({
             "role": "user",
             "content": userPrompt 
